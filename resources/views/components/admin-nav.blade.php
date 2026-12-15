@@ -19,4 +19,9 @@
         <x-icon name="settings" class="w-4 h-4" />
         <span>QRIS, Rekening & WA</span>
     </a>
+    <a href="{{ route('admin.security.2fa') }}"
+       class="{{ request()->routeIs('admin.security.*') ? 'filter-pill filter-pill-active' : 'filter-pill filter-pill-idle' }}">
+        <x-icon name="shield-lock" class="w-4 h-4" />
+        <span>Keamanan 2FA</span>
+    </a>
 </nav>

@@ -7,6 +7,7 @@ use App\Models\ModuleSecret;
 use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\User;
+use App\Services\TotpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -292,5 +293,61 @@ class SecurityAndWorkflowTest extends TestCase
 
         // 6. Guest can download the private file using the temporary signed URL
         $this->get($signedDownloadUrl)->assertOk();
+    }
+
+    public function test_waf_blocks_env_git_traversal_sqli_and_xss_probes(): void
+    {
+        $this->get('/.env')->assertForbidden();
+        $this->get('/.git/config')->assertForbidden();
+        $this->get('/wp-login.php')->assertForbidden();
+        $this->get('/?q=1+UNION+SELECT+password+FROM+users')->assertForbidden();
+        $this->get('/?q=<script>alert(1)</script>')->assertForbidden();
+    }
+
+    public function test_admin_2fa_totp_enforces_challenge_before_entering_admin_panel(): void
+    {
+        $admin = $this->createAdmin();
+        $totp = app(TotpService::class);
+        $secret = $totp->generateSecret();
+
+        $admin->two_factor_secret = $secret;
+        $admin->two_factor_confirmed_at = now();
+        $admin->save();
+
+        // Even after password login, Admin with 2FA enabled is redirected to 2FA challenge
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.2fa.challenge'));
+
+        // Wrong OTP is rejected
+        $this->actingAs($admin)->post(route('admin.2fa.verify'), ['code' => '000000'])
+            ->assertSessionHasErrors('code');
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.2fa.challenge'));
+
+        // Valid 6-digit TOTP unlocks Admin panel
+        $validCode = $totp->currentCode($secret);
+        $this->actingAs($admin)->post(route('admin.2fa.verify'), ['code' => $validCode])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_unsigned_or_tampered_download_url_cannot_leak_paid_files_for_free(): void
+    {
+        Storage::fake('local');
+        $module = $this->createPublishedModuleWithSecret('https://drive.google.com/paid-only');
+
+        Storage::disk('local')->put('module-full/paid.pdf', "%PDF-1.4\n%%EOF");
+        $module->secret->update([
+            'full_storage_path' => 'module-full/paid.pdf',
+            'full_original_extension' => 'pdf',
+        ]);
+
+        // Unsigned direct download attempt -> 403
+        $this->get(route('modules.download-full', ['module' => $module->id]))->assertForbidden();
+
+        // Tampered signature -> 403
+        $signed = URL::temporarySignedRoute('modules.download-full', now()->addMinutes(5), ['module' => $module->id]);
+        $this->get($signed . 'tampered')->assertForbidden();
     }
 }

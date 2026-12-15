@@ -40,7 +40,7 @@
         "APP_ROUTES_CACHE": "/tmp/modul-ajar/bootstrap/cache/routes.php",
         "APP_SERVICES_CACHE": "/tmp/modul-ajar/bootstrap/cache/services.php",
         "VIEW_COMPILED_PATH": "/tmp/modul-ajar/storage/framework/views",
-        "CACHE_STORE": "array",
+        "CACHE_STORE": "database",
         "SESSION_DRIVER": "cookie",
         "SESSION_SECURE_COOKIE": "true",
         "SESSION_HTTP_ONLY": "true",

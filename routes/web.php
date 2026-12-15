@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ModuleController as AdminModuleController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PaymentSettingController as AdminPaymentSettingController;
+use App\Http\Controllers\Admin\TwoFactorController as AdminTwoFactorController;
 use App\Http\Controllers\AssetStreamController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\OrderController;
@@ -83,6 +84,19 @@ Route::prefix('admin')
 
         Route::get('/settings', [AdminPaymentSettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [AdminPaymentSettingController::class, 'update'])->name('settings.update');
+
+        Route::get('/security/2fa', [AdminTwoFactorController::class, 'showSetup'])->name('security.2fa');
+        Route::post('/security/2fa/enable', [AdminTwoFactorController::class, 'enable'])
+            ->middleware('throttle:5,1')
+            ->name('security.2fa.enable');
+        Route::delete('/security/2fa', [AdminTwoFactorController::class, 'disable'])
+            ->middleware('throttle:5,1')
+            ->name('security.2fa.disable');
+
+        Route::get('/2fa-challenge', [AdminTwoFactorController::class, 'showChallenge'])->name('2fa.challenge');
+        Route::post('/2fa-challenge', [AdminTwoFactorController::class, 'verifyChallenge'])
+            ->middleware('throttle:5,1')
+            ->name('2fa.verify');
     });
 
 require __DIR__.'/auth.php';

@@ -41,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
                     if (! Schema::hasTable('modules')) {
                         Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
                     } else {
-                        if (! Schema::hasTable('stored_files')) {
+                        if (! Schema::hasTable('stored_files') || ! Schema::hasColumn('users', 'two_factor_secret')) {
                             Artisan::call('migrate', ['--force' => true]);
                         }
                         if (User::query()->count() === 0) {
