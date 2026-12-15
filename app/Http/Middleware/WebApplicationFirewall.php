@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SecurityIncidentService;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class WebApplicationFirewall
@@ -35,6 +35,10 @@ class WebApplicationFirewall
 
     public function handle(Request $request, Closure $next): Response
     {
+        if (SecurityIncidentService::isIpBlocked($request->ip())) {
+            abort(403, 'IP Anda diblokir sementara oleh sistem pertahanan otomatis (Adaptive IPS).');
+        }
+
         $rawUri = rawurldecode($request->getRequestUri());
         $path = '/' . ltrim($request->path(), '/');
         $query = rawurldecode((string) $request->getQueryString());
@@ -58,14 +62,18 @@ class WebApplicationFirewall
 
     private function blockAndLog(Request $request, string $reason, string $rule): never
     {
-        Log::warning('security.waf_blocked', [
-            'reason' => $reason,
-            'rule' => $rule,
-            'method' => $request->method(),
-            'path' => $request->path(),
-            'ip' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 200),
-        ]);
+        SecurityIncidentService::record(
+            'waf.' . $reason,
+            'high',
+            $request->ip(),
+            $request->path(),
+            $request->user()?->id,
+            [
+                'method' => $request->method(),
+                'rule' => $rule,
+                'user_agent' => substr((string) $request->userAgent(), 0, 200),
+            ]
+        );
 
         abort(403, 'Permintaan diblokir oleh sistem keamanan.');
     }

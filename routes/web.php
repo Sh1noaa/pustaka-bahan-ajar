@@ -92,6 +92,10 @@ Route::prefix('admin')
         Route::delete('/security/2fa', [AdminTwoFactorController::class, 'disable'])
             ->middleware('throttle:5,1')
             ->name('security.2fa.disable');
+        Route::post('/security/revoke-sessions', [AdminTwoFactorController::class, 'revokeAllSessions'])
+            ->name('security.revoke-sessions');
+        Route::delete('/security/blocked-ips', [AdminTwoFactorController::class, 'unblockIp'])
+            ->name('security.unblock-ip');
 
         Route::get('/2fa-challenge', [AdminTwoFactorController::class, 'showChallenge'])->name('2fa.challenge');
         Route::post('/2fa-challenge', [AdminTwoFactorController::class, 'verifyChallenge'])

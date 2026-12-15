@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\VerifySessionIntegrity;
 use App\Http\Middleware\WebApplicationFirewall;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(WebApplicationFirewall::class);
 
         $middleware->web(append: [
+            VerifySessionIntegrity::class,
             SecurityHeaders::class,
         ]);
 

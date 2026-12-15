@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Policies\ModulePolicy;
 use App\Policies\OrderPolicy;
+use App\Services\SecurityIncidentService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
                     if (! Schema::hasTable('modules')) {
                         Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
                     } else {
-                        if (! Schema::hasTable('stored_files') || ! Schema::hasColumn('users', 'two_factor_secret')) {
+                        if (! Schema::hasTable('stored_files') || ! Schema::hasColumn('users', 'two_factor_secret') || ! Schema::hasTable('security_events')) {
                             Artisan::call('migrate', ['--force' => true]);
                         }
                         if (User::query()->count() === 0) {
@@ -69,11 +70,17 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(Lockout::class, function (Lockout $event): void {
-            Log::warning('security.login_lockout', [
-                'ip' => $event->request->ip(),
-                'email' => (string) $event->request->input('email', ''),
-                'user_agent' => (string) $event->request->userAgent(),
-            ]);
+            SecurityIncidentService::record(
+                'auth.login_lockout',
+                'high',
+                $event->request->ip(),
+                $event->request->path(),
+                null,
+                [
+                    'email' => (string) $event->request->input('email', ''),
+                    'user_agent' => substr((string) $event->request->userAgent(), 0, 200),
+                ]
+            );
         });
 
         RateLimiter::for('order-create', function (Request $request) {

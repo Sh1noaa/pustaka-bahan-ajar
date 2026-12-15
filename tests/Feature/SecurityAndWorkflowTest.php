@@ -7,6 +7,7 @@ use App\Models\ModuleSecret;
 use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\User;
+use App\Services\SecurityIncidentService;
 use App\Services\TotpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -349,5 +350,45 @@ class SecurityAndWorkflowTest extends TestCase
         // Tampered signature -> 403
         $signed = URL::temporarySignedRoute('modules.download-full', now()->addMinutes(5), ['module' => $module->id]);
         $this->get($signed . 'tampered')->assertForbidden();
+    }
+
+    public function test_soar_adaptive_ips_auto_bans_attacker_ip_after_repeated_probes(): void
+    {
+        $attackerIp = '203.0.113.77';
+
+        // 5 malicious probes from same IP trigger SOAR auto-ban
+        for ($i = 0; $i < 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => $attackerIp])
+                ->get('/.env')
+                ->assertForbidden();
+        }
+
+        // Now even a normal homepage request from the banned IP is blocked 403 at perimeter
+        $this->withServerVariables(['REMOTE_ADDR' => $attackerIp])
+            ->get('/')
+            ->assertForbidden();
+
+        // After Admin unblocks IP, normal traffic works again
+        SecurityIncidentService::unblockIp($attackerIp);
+        $this->withServerVariables(['REMOTE_ADDR' => $attackerIp])
+            ->get('/')
+            ->assertOk();
+    }
+
+    public function test_identity_guard_revokes_session_on_version_change_or_user_agent_hijack(): void
+    {
+        $admin = $this->createAdmin();
+
+        // Legitimate session binds UA & token version
+        $this->actingAs($admin)
+            ->withHeader('User-Agent', 'Mozilla/5.0 LegitAdminBrowser')
+            ->get(route('admin.dashboard'))
+            ->assertOk();
+
+        // Simulated stolen cookie replayed from a different User-Agent -> immediately revoked!
+        $this->actingAs($admin)
+            ->withHeader('User-Agent', 'curl/8.5.0 AttackerReplay')
+            ->get(route('admin.dashboard'))
+            ->assertRedirect(route('login'));
     }
 }

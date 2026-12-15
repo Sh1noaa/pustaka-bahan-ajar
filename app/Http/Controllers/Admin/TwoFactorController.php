@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BlockedIp;
+use App\Models\SecurityEvent;
+use App\Services\SecurityIncidentService;
 use App\Services\TotpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,12 +34,78 @@ class TwoFactorController extends Controller
             $otpauthUri = $this->totp->provisioningUri('Pustaka Bahan Ajar', $user->email, $pendingSecret);
         }
 
+        $recentEvents = SecurityEvent::query()
+            ->latest('created_at')
+            ->take(15)
+            ->get();
+
+        $alertsLast24h = SecurityEvent::query()
+            ->where('created_at', '>=', now()->subDay())
+            ->count();
+
+        $blockedIps = BlockedIp::query()
+            ->where('blocked_until', '>', now())
+            ->latest('updated_at')
+            ->get();
+
         return view('admin.security.two-factor', [
             'enabled' => $user->hasTwoFactorEnabled(),
             'confirmedAt' => $user->two_factor_confirmed_at,
             'pendingSecret' => $pendingSecret,
             'otpauthUri' => $otpauthUri,
+            'recentEvents' => $recentEvents,
+            'alertsLast24h' => $alertsLast24h,
+            'blockedIps' => $blockedIps,
         ]);
+    }
+
+    public function revokeAllSessions(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $user->session_token_version = ((int) ($user->session_token_version ?? 1)) + 1;
+        $user->save();
+
+        // Keep the current admin browser session valid while revoking every other session globally
+        $request->session()->put('auth_token_version', $user->session_token_version);
+        $request->session()->regenerate();
+
+        SecurityIncidentService::record(
+            'identity.panic_revoke_sessions',
+            'info',
+            $request->ip(),
+            $request->path(),
+            $user->id,
+            ['new_version' => $user->session_token_version],
+            false
+        );
+
+        return redirect()
+            ->route('admin.security.2fa')
+            ->with('status', 'Seluruh sesi login lain pada akun Admin telah dicabut secara otomatis.');
+    }
+
+    public function unblockIp(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ip' => ['required', 'string', 'max:64'],
+        ]);
+
+        $ip = $request->string('ip')->toString();
+        SecurityIncidentService::unblockIp($ip);
+
+        SecurityIncidentService::record(
+            'soar.ip_unblocked',
+            'info',
+            $request->ip(),
+            $request->path(),
+            $request->user()?->id,
+            ['unblocked_ip' => $ip],
+            false
+        );
+
+        return redirect()
+            ->route('admin.security.2fa')
+            ->with('status', 'Blokir IP ' . $ip . ' berhasil dicabut.');
     }
 
     public function enable(Request $request): RedirectResponse

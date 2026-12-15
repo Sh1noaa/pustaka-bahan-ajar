@@ -1,0 +1,48 @@
+name: Application Security & Vulnerability Audit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, fileinfo, zip, mbstring, openssl
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Check for committed secrets
+        run: |
+          if [ -f .env ]; then echo "ERROR: .env committed!"; exit 1; fi
+          if grep -rn "APP_KEY.*base64:" vercel.json .env.example; then echo "ERROR: Hardcoded APP_KEY found!"; exit 1; fi
+
+      - name: Install Composer dependencies & audit CVEs
+        run: |
+          composer install --no-interaction --prefer-dist
+          composer audit
+
+      - name: Install NPM dependencies, audit CVEs & build
+        run: |
+          npm ci
+          npm audit --omit=dev
+          npm run build
+
+      - name: Run full PHPUnit security & workflow suite
+        env:
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: php artisan test
