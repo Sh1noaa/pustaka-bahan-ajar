@@ -7,15 +7,19 @@ use App\Models\Order;
 use App\Models\User;
 use App\Policies\ModulePolicy;
 use App\Policies\OrderPolicy;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -55,6 +59,22 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
+
+        Password::defaults(function () {
+            $rule = Password::min(8);
+
+            return $this->app->isProduction()
+                ? $rule->letters()->numbers()
+                : $rule;
+        });
+
+        Event::listen(Lockout::class, function (Lockout $event): void {
+            Log::warning('security.login_lockout', [
+                'ip' => $event->request->ip(),
+                'email' => (string) $event->request->input('email', ''),
+                'user_agent' => (string) $event->request->userAgent(),
+            ]);
+        });
 
         RateLimiter::for('order-create', function (Request $request) {
             return Limit::perMinute(10)->by((string) ($request->user()?->id ?? $request->ip()));

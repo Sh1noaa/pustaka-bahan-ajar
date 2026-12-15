@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\StoredFile;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -81,6 +82,12 @@ class SecureFileUploadService
 
         $clientExt = strtolower($file->getClientOriginalExtension());
         if ($clientExt === '' || in_array($clientExt, self::BLOCKED_EXTENSIONS, true)) {
+            Log::warning('security.upload_blocked_extension', [
+                'field' => $fieldName,
+                'extension' => $clientExt,
+                'ip' => request()?->ip(),
+            ]);
+
             throw ValidationException::withMessages([
                 $fieldName => 'Jenis file ditolak demi keamanan (ekstensi tidak diizinkan).',
             ]);
@@ -103,6 +110,13 @@ class SecureFileUploadService
         }
 
         if (! in_array($detectedMime, $allowedMimes, true)) {
+            Log::warning('security.upload_mime_mismatch', [
+                'field' => $fieldName,
+                'extension' => $clientExt,
+                'detected_mime' => $detectedMime,
+                'ip' => request()?->ip(),
+            ]);
+
             throw ValidationException::withMessages([
                 $fieldName => 'Isi file tidak cocok dengan tipe yang diizinkan (terdeteksi: ' . ($detectedMime ?: 'tidak dikenal') . ').',
             ]);

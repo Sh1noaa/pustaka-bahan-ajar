@@ -8,6 +8,7 @@ use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -40,11 +41,19 @@ class OrderController extends Controller
 
         if ($status === Order::STATUS_PAID) {
             $order->markAsPaid($note);
-            $message = 'Pesanan ' . $order->order_code . ' ditandai Lunas. Akses modul penuh telah dibuka untuk pengguna.';
+            $message = 'Pesanan ' . $order->order_code . ' ditandai Lunas. Akses bahan ajar penuh telah dibuka untuk pembeli.';
         } else {
             $order->markAsRejected($note);
             $message = 'Pesanan ' . $order->order_code . ' ditandai Ditolak.';
         }
+
+        Log::info('audit.order_status_updated', [
+            'order_id' => $order->id,
+            'order_code' => $order->order_code,
+            'new_status' => $status,
+            'admin_id' => $request->user()?->id,
+            'ip' => $request->ip(),
+        ]);
 
         return redirect()
             ->route('admin.orders.index', ['status' => $request->query('status', 'all')])

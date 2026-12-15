@@ -9,6 +9,7 @@ use App\Models\PaymentSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
@@ -226,6 +227,12 @@ class OrderController extends Controller
         if ($order->hasValidGuestToken(is_string($providedToken) ? $providedToken : null, $sessionTokens)) {
             return;
         }
+
+        Log::warning('security.order_access_denied', [
+            'order_id' => $order->id,
+            'user_id' => $user?->id,
+            'ip' => $request->ip(),
+        ]);
 
         abort(403, 'Anda tidak memiliki izin untuk mengakses pesanan ini.');
     }
