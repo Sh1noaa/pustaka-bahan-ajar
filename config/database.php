@@ -87,7 +87,7 @@ return [
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST') ?: env('PGHOST', '127.0.0.1'),
+            'host' => env('DB_HOST') ?: env('PGHOST_UNPOOLED') ?: env('PGHOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE') ?: env('PGDATABASE', 'laravel'),
             'username' => env('DB_USERNAME') ?: env('PGUSER', 'root'),
@@ -98,9 +98,9 @@ return [
             'search_path' => 'public',
             'sslmode' => (function () {
                 $mode = env('DB_SSLMODE', 'require');
-                $host = (string) (env('DB_HOST') ?: env('PGHOST', ''));
+                $host = (string) (env('DB_HOST') ?: env('PGHOST_UNPOOLED') ?: env('PGHOST', ''));
                 if (str_contains($host, '.neon.tech')) {
-                    $endpoint = explode('.', $host)[0];
+                    $endpoint = str_replace('-pooler', '', explode('.', $host)[0]);
                     return $mode . ';options=endpoint=' . $endpoint;
                 }
 
