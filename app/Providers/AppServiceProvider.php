@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
                 }
                 @file_put_contents('/tmp/modul-ajar/migrated.lock', '1');
             } catch (\Throwable $e) {
-                report($e);
+                error_log('VERCEL_BOOT_MIGRATE_ERROR: ' . $e->getMessage());
             }
         }
 
