@@ -12,13 +12,38 @@
                 <x-admin-nav />
             </div>
 
-            <div class="mt-6 flex flex-wrap items-center gap-2">
-                @foreach (['all' => 'Semua', 'pending' => 'Menunggu', 'paid' => 'Lunas', 'rejected' => 'Ditolak'] as $key => $label)
-                    <a href="{{ route('admin.orders.index', ['status' => $key]) }}"
-                       class="{{ $statusFilter === $key ? 'filter-pill filter-pill-active' : 'filter-pill filter-pill-idle' }}">
-                        <span>{{ $label }}</span>
-                    </a>
-                @endforeach
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    @foreach (['all' => 'Semua', 'pending' => 'Menunggu', 'paid' => 'Lunas', 'rejected' => 'Ditolak'] as $key => $label)
+                        <a href="{{ route('admin.orders.index', ['status' => $key]) }}"
+                           class="{{ $statusFilter === $key ? 'filter-pill filter-pill-active' : 'filter-pill filter-pill-idle' }}">
+                            <span>{{ $label }}</span>
+                        </a>
+                    @endforeach
+                </div>
+
+                <div
+                    class="inline-flex items-center gap-2.5 text-xs text-ink-muted"
+                    x-data="{
+                        auto: true,
+                        sec: 15,
+                        init() {
+                            setInterval(() => {
+                                if (!this.auto || document.activeElement?.tagName === 'INPUT') return;
+                                this.sec--;
+                                if (this.sec <= 0) {
+                                    window.location.reload();
+                                }
+                            }, 1000);
+                        }
+                    }"
+                >
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" x-model="auto" class="rounded border-gray-300 text-periwinkle focus:ring-periwinkle">
+                        <span>Pantau pesanan masuk (<span class="tabular-nums font-bold text-ink" x-text="sec + 'd'"></span>)</span>
+                    </label>
+                    <button type="button" @click="window.location.reload()" class="btn-white !min-h-[34px] !px-3 !text-xs">Segarkan</button>
+                </div>
             </div>
 
             @if ($orders->isEmpty())

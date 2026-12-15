@@ -46,7 +46,7 @@ Route::get('/orders/{order}', [OrderController::class, 'show'])
     ->name('orders.show');
 
 Route::get('/orders/{order}/status', [OrderController::class, 'status'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:120,1')
     ->name('orders.status');
 
 Route::get('/modules/{module}/download-full', [AssetStreamController::class, 'downloadFull'])
