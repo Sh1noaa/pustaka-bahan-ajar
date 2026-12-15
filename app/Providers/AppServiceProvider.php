@@ -10,6 +10,7 @@ use App\Policies\OrderPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -31,13 +32,22 @@ class AppServiceProvider extends ServiceProvider
 
         if ((isset($_ENV['VERCEL']) || getenv('VERCEL')) && ! file_exists('/tmp/modul-ajar/migrated.lock')) {
             try {
-                if (! Schema::hasTable('stored_files')) {
-                    Artisan::call('migrate', ['--force' => true]);
+                DB::statement('SELECT pg_advisory_lock(884422)');
+                try {
+                    if (! Schema::hasTable('modules')) {
+                        Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
+                    } else {
+                        if (! Schema::hasTable('stored_files')) {
+                            Artisan::call('migrate', ['--force' => true]);
+                        }
+                        if (User::query()->count() === 0) {
+                            Artisan::call('db:seed', ['--force' => true]);
+                        }
+                    }
+                    @file_put_contents('/tmp/modul-ajar/migrated.lock', '1');
+                } finally {
+                    DB::statement('SELECT pg_advisory_unlock(884422)');
                 }
-                if (User::query()->count() === 0) {
-                    Artisan::call('db:seed', ['--force' => true]);
-                }
-                @file_put_contents('/tmp/modul-ajar/migrated.lock', '1');
             } catch (\Throwable $e) {
                 error_log('VERCEL_BOOT_MIGRATE_ERROR: ' . $e->getMessage());
             }
