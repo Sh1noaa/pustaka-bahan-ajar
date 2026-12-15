@@ -1,0 +1,10 @@
+/node_modules
+/vendor
+/tests
+/.git
+/.env
+/storage/logs/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/_laravel_tmp

@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html {
+        scroll-behavior: smooth;
+        background-color: #FFFFFF;
+        color: #111111;
+    }
+
+    body {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        background-color: #FFFFFF;
+        color: #111111;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        letter-spacing: -0.025em;
+    }
+
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='tab']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid #8C7CF6;
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    /* Smooth Scroll-to-Floating Pill Navbar Shell */
+    .nav-shell {
+        transition:
+            max-width 520ms var(--ease-out-expo),
+            height 520ms var(--ease-out-expo),
+            margin-top 520ms var(--ease-out-expo),
+            padding 520ms var(--ease-out-expo),
+            border-radius 520ms var(--ease-out-expo),
+            background-color 360ms ease,
+            border-color 360ms ease,
+            box-shadow 480ms var(--ease-out-expo);
+    }
+
+    /* Silky Navbar Hover & Scroll-Spy Gliding Pill (kept in CSS so Alpine :style never overwrites it) */
+    .nav-glide-pill {
+        transition:
+            transform 420ms var(--ease-out-expo),
+            width 420ms var(--ease-out-expo),
+            opacity 260ms ease;
+    }
+
+    /* Hero 4-Icon Static Leaping Burst (No Continuous Floating) */
+    .hero-burst-icon {
+        filter: drop-shadow(0 16px 24px rgba(34, 42, 86, 0.15));
+    }
+
+    /* TaskHub Seamless Warm Hero Sunlight Wash (Zero Hard-Clipped Edges) */
+    .hero-warm-wash {
+        background:
+            radial-gradient(ellipse 64% 46% at 50% 42%, rgba(252, 225, 114, 0.24) 0%, rgba(252, 225, 114, 0.08) 45%, rgba(255, 255, 255, 0) 76%),
+            radial-gradient(ellipse 46% 36% at 22% 58%, rgba(140, 124, 246, 0.08) 0%, rgba(255, 255, 255, 0) 70%),
+            #FFFFFF;
+    }
+
+    /* TaskHub Signature Jet-Black Pill Button */
+    .btn-dark {
+        @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-ink text-white text-sm font-semibold shadow-sm;
+        transition: transform 260ms var(--ease-out-expo), background-color 180ms ease, box-shadow 260ms var(--ease-out-expo);
+    }
+
+    .btn-dark:hover:not(:disabled) {
+        background-color: #262626;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px -8px rgba(17, 17, 17, 0.35);
+    }
+
+    .btn-dark:active:not(:disabled) {
+        transform: translateY(0) scale(0.975);
+    }
+
+    /* TaskHub Signature Butter Yellow Pill Button */
+    .btn-butter {
+        @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-butter text-ink text-sm font-semibold shadow-sm;
+        transition: transform 260ms var(--ease-out-expo), background-color 180ms ease, box-shadow 260ms var(--ease-out-expo);
+    }
+
+    .btn-butter:hover:not(:disabled) {
+        @apply bg-butter-hover;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px -10px rgba(180, 140, 10, 0.35);
+    }
+
+    .btn-butter:active:not(:disabled) {
+        transform: translateY(0) scale(0.975);
+    }
+
+    /* Periwinkle Purple Action Pill */
+    .btn-periwinkle {
+        @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-periwinkle text-white text-sm font-semibold shadow-sm;
+        transition: transform 260ms var(--ease-out-expo), background-color 180ms ease, box-shadow 260ms var(--ease-out-expo);
+    }
+
+    .btn-periwinkle:hover:not(:disabled) {
+        @apply bg-periwinkle-dark;
+        transform: translateY(-2px);
+    }
+
+    .btn-periwinkle:active:not(:disabled) {
+        transform: translateY(0) scale(0.975);
+    }
+
+    /* Crisp White Secondary Pill Button */
+    .btn-white {
+        @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-white text-ink text-sm font-semibold border border-gray-200 shadow-sm;
+        transition: transform 260ms var(--ease-out-expo), border-color 180ms ease, background-color 180ms ease, box-shadow 260ms var(--ease-out-expo);
+    }
+
+    .btn-white:hover:not(:disabled) {
+        @apply border-gray-300 bg-gray-50/70;
+        transform: translateY(-2px);
+    }
+
+    .btn-white:active:not(:disabled) {
+        transform: translateY(0) scale(0.975);
+    }
+
+    /* Functional WhatsApp Action Pill */
+    .btn-whatsapp {
+        @apply inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full bg-[#15803D] text-white text-sm font-semibold shadow-sm;
+        transition: transform 260ms var(--ease-out-expo), background-color 180ms ease;
+    }
+
+    .btn-whatsapp:hover:not(:disabled) {
+        @apply bg-[#166534];
+        transform: translateY(-2px);
+    }
+
+    .btn-icon-nudge {
+        transition: transform 240ms var(--ease-out-expo);
+    }
+
+    .group:hover .btn-icon-nudge,
+    .btn-dark:hover .btn-icon-nudge,
+    .btn-butter:hover .btn-icon-nudge,
+    .btn-periwinkle:hover .btn-icon-nudge {
+        transform: translateX(3px);
+    }
+
+    /* TaskHub Warm Outer Card Wrapping Clean White Inner Showcase */
+    .taskhub-card {
+        @apply rounded-[24px] bg-warmcard border border-warmcard-border p-4 sm:p-5;
+        transition: transform 320ms var(--ease-out-expo), box-shadow 320ms var(--ease-out-expo), border-color 220ms ease;
+    }
+
+    .taskhub-card:hover {
+        @apply border-gray-300/90 shadow-soft-hover;
+        transform: translateY(-5px);
+    }
+
+    /* Reference 1: Pinned Cobalt Showcase Card + Seamless Graph-Paper Studio Backdrop */
+    .studio-grid-fade {
+        background-color: #FFFFFF;
+        background-image:
+            radial-gradient(ellipse 68% 64% at 50% 50%, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 1) 92%),
+            linear-gradient(90deg, rgba(148, 163, 184, 0.17) 1px, transparent 1px),
+            linear-gradient(180deg, rgba(148, 163, 184, 0.17) 1px, transparent 1px);
+        background-size: 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    .pinned-card {
+        @apply rounded-[22px] bg-[#1565E8] p-2.5 text-white shadow-[0_18px_40px_-14px_rgba(21,101,232,0.42)];
+        transform: rotate(var(--pin-rot, 0deg));
+        transition: transform 380ms var(--ease-out-expo), box-shadow 380ms var(--ease-out-expo);
+    }
+
+    .pinned-card:hover,
+    .pinned-card:focus-visible {
+        transform: rotate(0deg) translateY(-8px) scale(1.025);
+        box-shadow: 0 28px 54px -16px rgba(21, 101, 232, 0.52);
+        z-index: 20;
+    }
+
+    /* Filter Pill Tab */
+    .filter-pill {
+        @apply inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full text-sm font-medium border;
+        transition: transform 220ms var(--ease-out-expo), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .filter-pill:active {
+        transform: scale(0.96);
+    }
+
+    .filter-pill-idle {
+        @apply bg-warmcard border-warmcard-border text-ink-muted hover:text-ink hover:border-gray-300;
+    }
+
+    .filter-pill-active {
+        @apply bg-ink border-ink text-white shadow-sm;
+    }
+
+    /* Form Input */
+    .field-input {
+        @apply w-full min-h-[44px] rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle shadow-sm;
+        transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .field-input:focus {
+        @apply border-periwinkle ring-2 ring-periwinkle/20 outline-none;
+    }
+
+    /* Skeleton Shimmer Loader */
+    .skeleton-box {
+        position: relative;
+        overflow: hidden;
+        background-color: #ECEAE3;
+    }
+
+    .skeleton-box::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.78) 50%,
+            rgba(255, 255, 255, 0) 100%
+        );
+        animation: skeleton-shimmer 1.3s infinite ease-in-out;
+    }
+}
+
+@keyframes skeleton-shimmer {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .nav-shell,
+    .btn-dark,
+    .btn-butter,
+    .btn-periwinkle,
+    .btn-white,
+    .btn-whatsapp,
+    .taskhub-card,
+    .filter-pill {
+        transition: none !important;
+        transform: none !important;
+    }
+
+    .skeleton-box::after {
+        animation: none !important;
+    }
+}
