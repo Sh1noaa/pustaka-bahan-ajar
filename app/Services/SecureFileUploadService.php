@@ -33,9 +33,10 @@ class SecureFileUploadService
             'directory' => 'qris',
         ],
         'preview' => [
-            'extensions' => ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'mp4', 'mp3'],
+            'extensions' => ['pdf', 'pptx', 'png', 'jpg', 'jpeg', 'webp', 'mp4', 'mp3'],
             'mimes' => [
                 'application/pdf',
+                'application/vnd.openxmlformats-officedocument.presentationml.presentation',
                 'image/png',
                 'image/jpeg',
                 'image/webp',
@@ -97,7 +98,7 @@ class SecureFileUploadService
 
         // PPTX files are ZIP archives at magic-byte level on some PHP finfo databases.
         $allowedMimes = $preset['mimes'];
-        if ($presetKey === 'full' && $clientExt === 'pptx') {
+        if (in_array($presetKey, ['full', 'preview'], true) && $clientExt === 'pptx') {
             $allowedMimes[] = 'application/zip';
         }
 

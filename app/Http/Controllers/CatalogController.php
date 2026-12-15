@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Module;
 use App\Models\Order;
 use App\Models\PaymentSetting;
+use App\Services\PptxShowcaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -119,11 +120,17 @@ class CatalogController extends Controller
 
         $paymentSetting = PaymentSetting::current();
 
+        $pptxPreview = null;
+        if ($module->hasPreviewFile() && str_ends_with(strtolower((string) $module->preview_path), '.pptx')) {
+            $pptxPreview = PptxShowcaseService::extractPreviewSlides($module->preview_path, 3);
+        }
+
         return view('catalog.show', [
             'module' => $module,
             'existingPaidOrder' => $existingPaidOrder,
             'existingPendingOrder' => $existingPendingOrder,
             'paymentSetting' => $paymentSetting,
+            'pptxPreview' => $pptxPreview,
         ]);
     }
 

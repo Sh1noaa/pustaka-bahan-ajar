@@ -27,15 +27,13 @@ class StoreModuleRequest extends FormRequest
             'preview_file' => [
                 'nullable',
                 'file',
-                'mimes:pdf,png,jpg,jpeg,webp,mp4,mp3',
-                'mimetypes:application/pdf,image/png,image/jpeg,image/webp,video/mp4,audio/mpeg',
+                'mimes:pdf,pptx,png,jpg,jpeg,webp,mp4,mp3',
                 'max:25600',
             ],
             'preview_file_2' => [
                 'nullable',
                 'file',
-                'mimes:pdf,png,jpg,jpeg,webp,mp4,mp3',
-                'mimetypes:application/pdf,image/png,image/jpeg,image/webp,video/mp4,audio/mpeg',
+                'mimes:pdf,pptx,png,jpg,jpeg,webp,mp4,mp3',
                 'max:25600',
             ],
             'remove_thumbnail' => ['nullable', 'boolean'],
