@@ -26,6 +26,7 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        $request->session()->forget('admin_2fa_verified');
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));

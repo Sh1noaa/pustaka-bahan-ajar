@@ -7,13 +7,26 @@
                         Panel Pengelolaan Admin
                     </h1>
                     <p class="mt-1 text-sm text-ink-muted">
-                        Ringkasan data modul ajar dan transaksi secara langsung dari database.
+                        Ringkasan data bahan ajar dan transaksi secara langsung dari database.
                     </p>
                 </div>
-                <a href="{{ route('admin.modules.create') }}" class="btn-butter self-start sm:self-auto">
-                    <x-icon name="plus" class="w-4 h-4" />
-                    <span>Tambah Modul Baru</span>
-                </a>
+                <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                    @if (auth()->user()?->hasTwoFactorEnabled())
+                        <a href="{{ route('admin.security.2fa') }}" class="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition-colors">
+                            <x-icon name="shield-lock" class="w-4 h-4" />
+                            <span>2FA Aktif</span>
+                        </a>
+                    @else
+                        <a href="{{ route('admin.security.2fa') }}" class="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-50 transition-colors">
+                            <x-icon name="alert" class="w-4 h-4 text-amber-600" />
+                            <span>Aktifkan 2FA Admin</span>
+                        </a>
+                    @endif
+                    <a href="{{ route('admin.modules.create') }}" class="btn-butter">
+                        <x-icon name="plus" class="w-4 h-4" />
+                        <span>Tambah Bahan Ajar</span>
+                    </a>
+                </div>
             </div>
 
             <div class="mt-6">
@@ -30,14 +43,14 @@
                     <div class="mt-1 text-xs text-ink-muted">{{ $publishedModules }} terpublikasi di katalog</div>
                 </div>
 
-                <div class="bg-butter rounded-[22px] p-5 text-ink shadow-soft">
+                <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="block bg-butter rounded-[22px] p-5 text-ink shadow-soft hover:-translate-y-0.5 transition-transform">
                     <div class="flex items-center justify-between text-ink/80">
                         <span class="text-xs font-semibold">Menunggu Verifikasi</span>
                         <span class="w-9 h-9 rounded-xl bg-white/80 text-ink inline-flex items-center justify-center"><x-icon name="clock" class="w-5 h-5" /></span>
                     </div>
                     <div class="mt-3 font-heading text-2xl font-extrabold text-ink tabular-nums">{{ $pendingOrdersCount }}</div>
-                    <div class="mt-1 text-xs text-ink/80">Pesanan perlu cek mutasi</div>
-                </div>
+                    <div class="mt-1 text-xs text-ink/80">Klik untuk cek mutasi & tandai Lunas</div>
+                </a>
 
                 <div class="bg-freshlime rounded-[22px] p-5 text-ink shadow-soft">
                     <div class="flex items-center justify-between text-ink/80">
@@ -89,8 +102,13 @@
                                     <tr class="hover:bg-warmcard/40 transition-colors">
                                         <td class="px-6 py-3.5 font-bold text-ink tabular-nums whitespace-nowrap">{{ $order->order_code }}</td>
                                         <td class="px-6 py-3.5">
-                                            <div class="font-semibold text-ink">{{ $order->user?->name }}</div>
-                                            <div class="text-xs text-ink-muted">{{ $order->user?->email }}</div>
+                                            <div class="font-semibold text-ink flex items-center gap-1.5">
+                                                <span>{{ $order->buyerDisplayName() }}</span>
+                                                @if ($order->isGuestOrder())
+                                                    <span class="px-2 py-0.5 rounded-full bg-periwinkle-soft text-periwinkle-dark text-[10px] font-bold">Tamu</span>
+                                                @endif
+                                            </div>
+                                            <div class="text-xs text-ink-muted tabular-nums">{{ $order->buyer_whatsapp ?: ($order->user?->email ?? '-') }}</div>
                                         </td>
                                         <td class="px-6 py-3.5 max-w-[260px] truncate text-ink">{{ $order->module?->title }}</td>
                                         <td class="px-6 py-3.5 font-bold text-ink tabular-nums whitespace-nowrap">{{ $order->formattedAmount() }}</td>

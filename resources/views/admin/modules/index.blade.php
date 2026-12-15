@@ -42,9 +42,16 @@
                                         <span class="px-2.5 py-1 rounded-full bg-gray-100 text-ink-muted text-xs font-bold">Draft</span>
                                     @endif
 
-                                    @if ($module->hasPreviewFile())
+                                    @php
+                                        $previewCount = ($module->hasPreviewFile() ? 1 : 0) + ($module->hasPreviewFile2() ? 1 : 0);
+                                    @endphp
+                                    @if ($previewCount === 2)
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-periwinkle-soft text-periwinkle-dark text-xs font-semibold">
-                                            <x-icon name="eye" class="w-3.5 h-3.5" /> Showcase terunggah
+                                            <x-icon name="eye" class="w-3.5 h-3.5" /> 2 Showcase terunggah
+                                        </span>
+                                    @elseif ($previewCount === 1)
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-periwinkle-soft text-periwinkle-dark text-xs font-semibold">
+                                            <x-icon name="eye" class="w-3.5 h-3.5" /> 1 Showcase terunggah
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-butter-soft border border-butter text-xs font-semibold text-[#926200]">

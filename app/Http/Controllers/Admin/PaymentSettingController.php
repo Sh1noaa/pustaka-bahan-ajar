@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePaymentSettingRequest;
 use App\Models\PaymentSetting;
 use App\Services\SecureFileUploadService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class PaymentSettingController extends Controller
@@ -50,10 +51,23 @@ class PaymentSettingController extends Controller
             ->values()
             ->all();
 
-        $setting->whatsapp_number = preg_replace('/[^0-9]/', '', $validated['whatsapp_number']);
+        $waDigits = preg_replace('/[^0-9]/', '', $validated['whatsapp_number']) ?: '';
+        if (str_starts_with($waDigits, '0')) {
+            $waDigits = '62' . substr($waDigits, 1);
+        }
+
+        $setting->whatsapp_number = $waDigits;
         $setting->bank_accounts = $banks;
         $setting->other_instructions = $validated['other_instructions'] ?? null;
         $setting->save();
+
+        Log::warning('audit.payment_settings_updated', [
+            'admin_id' => $request->user()?->id,
+            'whatsapp' => $waDigits,
+            'bank_count' => count($banks),
+            'has_qris' => filled($setting->qris_image_path),
+            'ip' => $request->ip(),
+        ]);
 
         return redirect()
             ->route('admin.settings.edit')
