@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\SecureFileUploadService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class ModuleSecret extends Model
 {
@@ -27,7 +27,7 @@ class ModuleSecret extends Model
 
     public function hasFullFile(): bool
     {
-        return filled($this->full_storage_path) && Storage::disk('local')->exists($this->full_storage_path);
+        return SecureFileUploadService::exists($this->full_storage_path);
     }
 
     public function hasSafeExternalLink(): bool

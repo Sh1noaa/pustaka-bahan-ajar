@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\SecureFileUploadService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 
 class Module extends Model
 {
@@ -26,6 +26,8 @@ class Module extends Model
         'thumbnail_path',
         'preview_path',
         'preview_mime',
+        'preview_path_2',
+        'preview_mime_2',
         'is_published',
     ];
 
@@ -65,11 +67,21 @@ class Module extends Model
 
     public function hasPreviewFile(): bool
     {
-        return filled($this->preview_path) && Storage::disk('local')->exists($this->preview_path);
+        return SecureFileUploadService::exists($this->preview_path);
+    }
+
+    public function hasPreviewFile2(): bool
+    {
+        return SecureFileUploadService::exists($this->preview_path_2);
+    }
+
+    public function hasAnyPreview(): bool
+    {
+        return $this->hasPreviewFile() || $this->hasPreviewFile2();
     }
 
     public function hasThumbnailFile(): bool
     {
-        return filled($this->thumbnail_path) && Storage::disk('local')->exists($this->thumbnail_path);
+        return SecureFileUploadService::exists($this->thumbnail_path);
     }
 }

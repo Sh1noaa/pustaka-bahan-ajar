@@ -44,8 +44,8 @@
         "CACHE_STORE": "array",
         "SESSION_DRIVER": "cookie",
         "LOG_CHANNEL": "stderr",
-        "DB_CONNECTION": "sqlite",
-        "DB_DATABASE": "/tmp/database.sqlite",
+        "DB_CONNECTION": "pgsql",
+        "DB_SSLMODE": "require",
         "FILESYSTEM_DISK": "local"
     }
 }

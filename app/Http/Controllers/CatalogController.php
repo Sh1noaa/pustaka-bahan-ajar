@@ -51,7 +51,7 @@ class CatalogController extends Controller
             'price' => $module->price,
             'formatted_price' => $module->formattedPrice(),
             'preview_pages_info' => $module->preview_pages_info,
-            'has_preview' => $module->hasPreviewFile(),
+            'has_preview' => $module->hasAnyPreview(),
             'thumbnail_url' => $module->hasThumbnailFile() ? route('assets.thumbnail', $module) : null,
             'detail_url' => route('modules.show', $module->slug),
         ])->values();

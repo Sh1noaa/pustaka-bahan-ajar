@@ -5,15 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Module;
 use App\Models\Order;
 use App\Models\PaymentSetting;
+use App\Services\SecureFileUploadService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssetStreamController extends Controller
 {
-    public function thumbnail(Request $request, Module $module): StreamedResponse
+    public function thumbnail(Request $request, Module $module): Response|StreamedResponse
     {
         if (! $module->is_published && ! $request->user()?->isAdmin()) {
             abort(404);
@@ -23,13 +24,13 @@ class AssetStreamController extends Controller
             abort(404);
         }
 
-        return Storage::disk('local')->response($module->thumbnail_path, null, [
+        return SecureFileUploadService::streamResponse($module->thumbnail_path, [
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 
-    public function preview(Request $request, Module $module): StreamedResponse
+    public function preview(Request $request, Module $module): Response|StreamedResponse
     {
         if (! $module->is_published && ! $request->user()?->isAdmin()) {
             abort(404);
@@ -41,7 +42,7 @@ class AssetStreamController extends Controller
 
         $headers = [
             'X-Content-Type-Options' => 'nosniff',
-            'Content-Disposition' => 'inline; filename="preview-' . Str::slug($module->title) . '"',
+            'Content-Disposition' => 'inline; filename="preview-1-' . Str::slug($module->title) . '"',
             'Cache-Control' => 'private, max-age=1800',
         ];
 
@@ -49,10 +50,33 @@ class AssetStreamController extends Controller
             $headers['Content-Type'] = $module->preview_mime;
         }
 
-        return Storage::disk('local')->response($module->preview_path, null, $headers);
+        return SecureFileUploadService::streamResponse($module->preview_path, $headers);
     }
 
-    public function qris(): StreamedResponse
+    public function preview2(Request $request, Module $module): Response|StreamedResponse
+    {
+        if (! $module->is_published && ! $request->user()?->isAdmin()) {
+            abort(404);
+        }
+
+        if (! $module->hasPreviewFile2()) {
+            abort(404);
+        }
+
+        $headers = [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => 'inline; filename="preview-2-' . Str::slug($module->title) . '"',
+            'Cache-Control' => 'private, max-age=1800',
+        ];
+
+        if (filled($module->preview_mime_2)) {
+            $headers['Content-Type'] = $module->preview_mime_2;
+        }
+
+        return SecureFileUploadService::streamResponse($module->preview_path_2, $headers);
+    }
+
+    public function qris(): Response|StreamedResponse
     {
         $setting = PaymentSetting::current();
 
@@ -60,13 +84,13 @@ class AssetStreamController extends Controller
             abort(404);
         }
 
-        return Storage::disk('local')->response($setting->qris_image_path, null, [
+        return SecureFileUploadService::streamResponse($setting->qris_image_path, [
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 
-    public function downloadFull(Request $request, Module $module): StreamedResponse
+    public function downloadFull(Request $request, Module $module): Response|StreamedResponse
     {
         // Double verification: signed URL middleware AND server-side paid order authorization (user or guest token).
         $authorized = $request->user() !== null && Gate::forUser($request->user())->allows('accessSecret', $module);
@@ -103,9 +127,9 @@ class AssetStreamController extends Controller
         $ext = $secret->full_original_extension ?: pathinfo($secret->full_storage_path, PATHINFO_EXTENSION) ?: 'bin';
         $downloadName = Str::slug($module->title) . '-full.' . $ext;
 
-        return Storage::disk('local')->download($secret->full_storage_path, $downloadName, [
+        return SecureFileUploadService::streamResponse($secret->full_storage_path, [
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'no-store, private',
-        ]);
+        ], $downloadName);
     }
 }

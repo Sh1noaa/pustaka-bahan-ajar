@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\StoredFile;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SecureFileUploadService
 {
@@ -54,8 +57,14 @@ class SecureFileUploadService
         ],
     ];
 
+    public static function useDatabaseStorage(): bool
+    {
+        return (bool) (isset($_ENV['VERCEL']) || getenv('VERCEL'));
+    }
+
     /**
      * Validate extension + magic bytes via finfo and store outside public/ with UUID filename.
+     * On Vercel serverless, persists file contents into Postgres `stored_files` so uploads never vanish.
      *
      * @return array{path: string, mime: string, extension: string}
      */
@@ -99,12 +108,32 @@ class SecureFileUploadService
         }
 
         $safeFileName = Str::uuid()->toString() . '.' . $clientExt;
-        $storedPath = $file->storeAs($preset['directory'], $safeFileName, 'local');
+        $storedPath = $preset['directory'] . '/' . $safeFileName;
 
-        if (! $storedPath) {
-            throw ValidationException::withMessages([
-                $fieldName => 'Gagal menyimpan file di penyimpanan privat.',
-            ]);
+        if (self::useDatabaseStorage()) {
+            $rawBytes = $realPath ? @file_get_contents($realPath) : false;
+            if ($rawBytes === false) {
+                throw ValidationException::withMessages([
+                    $fieldName => 'Gagal membaca berkas unggahan.',
+                ]);
+            }
+
+            StoredFile::query()->updateOrCreate(
+                ['path' => $storedPath],
+                [
+                    'mime' => $detectedMime,
+                    'size' => strlen($rawBytes),
+                    'content_base64' => base64_encode($rawBytes),
+                ]
+            );
+        } else {
+            $saved = $file->storeAs($preset['directory'], $safeFileName, 'local');
+            if (! $saved) {
+                throw ValidationException::withMessages([
+                    $fieldName => 'Gagal menyimpan file di penyimpanan privat.',
+                ]);
+            }
+            $storedPath = $saved;
         }
 
         return [
@@ -114,10 +143,65 @@ class SecureFileUploadService
         ];
     }
 
+    public static function exists(?string $path): bool
+    {
+        if (! filled($path)) {
+            return false;
+        }
+
+        if (Storage::disk('local')->exists($path)) {
+            return true;
+        }
+
+        return StoredFile::query()->where('path', $path)->exists();
+    }
+
     public function deleteIfExists(?string $path): void
     {
-        if (filled($path) && Storage::disk('local')->exists($path)) {
+        if (! filled($path)) {
+            return;
+        }
+
+        if (Storage::disk('local')->exists($path)) {
             Storage::disk('local')->delete($path);
         }
+
+        StoredFile::query()->where('path', $path)->delete();
+    }
+
+    /**
+     * Stream an inline or downloadable response from local disk or persistent DB storage.
+     *
+     * @param  array<string, string>  $headers
+     */
+    public static function streamResponse(string $path, array $headers = [], ?string $downloadName = null): Response|StreamedResponse
+    {
+        if (Storage::disk('local')->exists($path)) {
+            return $downloadName !== null
+                ? Storage::disk('local')->download($path, $downloadName, $headers)
+                : Storage::disk('local')->response($path, null, $headers);
+        }
+
+        $record = StoredFile::query()->find($path);
+        if (! $record) {
+            abort(404);
+        }
+
+        $binary = base64_decode($record->content_base64, true);
+        if ($binary === false) {
+            abort(404);
+        }
+
+        if (! isset($headers['Content-Type']) && filled($record->mime)) {
+            $headers['Content-Type'] = $record->mime;
+        }
+
+        if ($downloadName !== null) {
+            $headers['Content-Disposition'] = 'attachment; filename="' . str_replace('"', '', $downloadName) . '"';
+        }
+
+        $headers['Content-Length'] = (string) strlen($binary);
+
+        return response($binary, 200, $headers);
     }
 }

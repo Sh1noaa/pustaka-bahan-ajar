@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Models\Module;
 use App\Models\Order;
+use App\Models\User;
 use App\Policies\ModulePolicy;
 use App\Policies\OrderPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +27,20 @@ class AppServiceProvider extends ServiceProvider
     {
         if (isset($_ENV['VERCEL']) || getenv('VERCEL') || $this->app->environment('production')) {
             URL::forceScheme('https');
+        }
+
+        if ((isset($_ENV['VERCEL']) || getenv('VERCEL')) && ! file_exists('/tmp/modul-ajar/migrated.lock')) {
+            try {
+                if (! Schema::hasTable('stored_files')) {
+                    Artisan::call('migrate', ['--force' => true]);
+                }
+                if (User::query()->count() === 0) {
+                    Artisan::call('db:seed', ['--force' => true]);
+                }
+                @file_put_contents('/tmp/modul-ajar/migrated.lock', '1');
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         Gate::policy(Order::class, OrderPolicy::class);

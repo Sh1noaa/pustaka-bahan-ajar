@@ -23,6 +23,8 @@ Route::get('/assets/modules/{module}/thumbnail', [AssetStreamController::class, 
     ->name('assets.thumbnail');
 Route::get('/assets/modules/{module}/preview', [AssetStreamController::class, 'preview'])
     ->name('assets.preview');
+Route::get('/assets/modules/{module}/preview-2', [AssetStreamController::class, 'preview2'])
+    ->name('assets.preview2');
 Route::get('/assets/payment/qris', [AssetStreamController::class, 'qris'])
     ->name('assets.qris');
 

@@ -26,76 +26,129 @@
                             </span>
                         </div>
 
-                        <div class="relative min-h-[380px] sm:min-h-[480px] bg-warmcard/45 flex items-center justify-center">
-                            @if ($module->hasPreviewFile())
-                                <div
-                                    x-show="!loaded"
-                                    role="status"
-                                    aria-busy="true"
-                                    aria-label="Memuat pratinjau modul"
-                                    class="absolute inset-0 z-10 p-6 sm:p-8 flex flex-col gap-4 bg-warmcard/60"
-                                >
-                                    <div class="skeleton-box h-8 w-2/5 rounded-lg"></div>
-                                    <div class="skeleton-box flex-1 w-full rounded-xl"></div>
-                                    <div class="grid grid-cols-2 gap-4">
-                                        <div class="skeleton-box h-12 rounded-xl"></div>
-                                        <div class="skeleton-box h-12 rounded-xl"></div>
-                                    </div>
+                        <div
+                            class="relative min-h-[380px] sm:min-h-[480px] bg-warmcard/45 flex items-center justify-center"
+                            x-data="{ zoomSrc: null, zoomLabel: '' }"
+                            @keydown.escape.window="zoomSrc = null"
+                        >
+                            @php
+                                $hasP1 = $module->hasPreviewFile();
+                                $hasP2 = $module->hasPreviewFile2();
+                                $previewUrl1 = $hasP1 ? route('assets.preview', $module) : null;
+                                $previewUrl2 = $hasP2 ? route('assets.preview2', $module) : null;
+                                $mime1 = (string) $module->preview_mime;
+                                $mime2 = (string) $module->preview_mime_2;
+                                $bothImages = $hasP1 && $hasP2 && str_starts_with($mime1, 'image/') && str_starts_with($mime2, 'image/');
+                            @endphp
+
+                            @if ($bothImages)
+                                <div class="w-full p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <button
+                                        type="button"
+                                        @click="zoomSrc = @js($previewUrl1); zoomLabel = 'Halaman 1'"
+                                        class="group relative rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm hover:shadow-md transition-all text-left"
+                                    >
+                                        <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-ink/80 text-white text-[11px] font-bold">Halaman 1</span>
+                                        <img
+                                            src="{{ $previewUrl1 }}"
+                                            alt="Showcase Halaman 1 {{ $module->title }}"
+                                            @load="loaded = true"
+                                            class="w-full h-[320px] sm:h-[380px] object-contain p-2 bg-white group-hover:scale-[1.02] transition-transform duration-300"
+                                        >
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        @click="zoomSrc = @js($previewUrl2); zoomLabel = 'Halaman 2'"
+                                        class="group relative rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm hover:shadow-md transition-all text-left"
+                                    >
+                                        <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-periwinkle text-white text-[11px] font-bold">Halaman 2</span>
+                                        <img
+                                            src="{{ $previewUrl2 }}"
+                                            alt="Showcase Halaman 2 {{ $module->title }}"
+                                            @load="loaded = true"
+                                            class="w-full h-[320px] sm:h-[380px] object-contain p-2 bg-white group-hover:scale-[1.02] transition-transform duration-300"
+                                        >
+                                    </button>
                                 </div>
-
+                            @elseif ($hasP1 || $hasP2)
                                 @php
-                                    $previewUrl = route('assets.preview', $module);
-                                    $mime = (string) $module->preview_mime;
+                                    $activeUrl = $hasP1 ? $previewUrl1 : $previewUrl2;
+                                    $activeMime = $hasP1 ? $mime1 : $mime2;
                                 @endphp
+                                <div class="w-full space-y-4">
+                                    <div
+                                        x-show="!loaded"
+                                        role="status"
+                                        aria-busy="true"
+                                        aria-label="Memuat pratinjau bahan ajar"
+                                        class="absolute inset-0 z-10 p-6 sm:p-8 flex flex-col gap-4 bg-warmcard/60"
+                                    >
+                                        <div class="skeleton-box h-8 w-2/5 rounded-lg"></div>
+                                        <div class="skeleton-box flex-1 w-full rounded-xl"></div>
+                                    </div>
 
-                                @if ($mime === 'application/pdf')
-                                    <iframe
-                                        src="{{ $previewUrl }}#toolbar=0&navpanes=0"
-                                        title="Showcase PDF {{ $module->title }}"
-                                        width="100%"
-                                        height="540"
-                                        @load="loaded = true"
-                                        class="w-full h-[460px] sm:h-[560px] border-0 bg-white"
-                                    ></iframe>
-                                @elseif (str_starts_with($mime, 'image/'))
-                                    <img
-                                        src="{{ $previewUrl }}"
-                                        alt="Showcase {{ $module->title }}"
-                                        width="800"
-                                        height="600"
-                                        @load="loaded = true"
-                                        class="w-full h-auto max-h-[560px] object-contain p-4"
-                                    >
-                                @elseif ($mime === 'video/mp4')
-                                    <video
-                                        controls
-                                        controlsList="nodownload"
-                                        preload="metadata"
-                                        width="800"
-                                        height="450"
-                                        @loadeddata="loaded = true"
-                                        class="w-full max-h-[520px] bg-ink"
-                                    >
-                                        <source src="{{ $previewUrl }}" type="video/mp4">
-                                        Browser Anda belum mendukung pemutar video HTML5.
-                                    </video>
-                                @elseif ($mime === 'audio/mpeg')
-                                    <div class="w-full max-w-md p-8 text-center">
-                                        <div class="w-16 h-16 mx-auto rounded-2xl bg-white border border-gray-200 text-periwinkle-dark flex items-center justify-center shadow-sm">
-                                            <x-icon name="audio" class="w-8 h-8" />
-                                        </div>
-                                        <p class="mt-4 text-sm font-bold text-ink">Cuplikan Audio Pratinjau</p>
-                                        <audio
+                                    @if ($activeMime === 'application/pdf')
+                                        <iframe
+                                            src="{{ $activeUrl }}#toolbar=0&navpanes=0"
+                                            title="Showcase PDF {{ $module->title }}"
+                                            width="100%"
+                                            height="540"
+                                            @load="loaded = true"
+                                            class="w-full h-[460px] sm:h-[560px] border-0 bg-white"
+                                        ></iframe>
+                                    @elseif (str_starts_with($activeMime, 'image/'))
+                                        <button type="button" @click="zoomSrc = @js($activeUrl); zoomLabel = 'Pratinjau'" class="block w-full">
+                                            <img
+                                                src="{{ $activeUrl }}"
+                                                alt="Showcase {{ $module->title }}"
+                                                @load="loaded = true"
+                                                class="w-full h-auto max-h-[560px] object-contain p-4 mx-auto"
+                                            >
+                                        </button>
+                                    @elseif ($activeMime === 'video/mp4')
+                                        <video
                                             controls
                                             controlsList="nodownload"
+                                            preload="metadata"
+                                            width="800"
+                                            height="450"
                                             @loadeddata="loaded = true"
-                                            class="mt-4 w-full"
+                                            class="w-full max-h-[520px] bg-ink"
                                         >
-                                            <source src="{{ $previewUrl }}" type="audio/mpeg">
-                                            Browser Anda belum mendukung pemutar audio HTML5.
-                                        </audio>
-                                    </div>
-                                @endif
+                                            <source src="{{ $activeUrl }}" type="video/mp4">
+                                            Browser Anda belum mendukung pemutar video HTML5.
+                                        </video>
+                                    @elseif ($activeMime === 'audio/mpeg')
+                                        <div class="w-full max-w-md mx-auto p-8 text-center">
+                                            <div class="w-16 h-16 mx-auto rounded-2xl bg-white border border-gray-200 text-periwinkle-dark flex items-center justify-center shadow-sm">
+                                                <x-icon name="audio" class="w-8 h-8" />
+                                            </div>
+                                            <p class="mt-4 text-sm font-bold text-ink">Cuplikan Audio Pratinjau</p>
+                                            <audio
+                                                controls
+                                                controlsList="nodownload"
+                                                @loadeddata="loaded = true"
+                                                class="mt-4 w-full"
+                                            >
+                                                <source src="{{ $activeUrl }}" type="audio/mpeg">
+                                                Browser Anda belum mendukung pemutar audio HTML5.
+                                            </audio>
+                                        </div>
+                                    @endif
+
+                                    @if ($hasP1 && $hasP2 && ! $bothImages)
+                                        <div class="px-4 pb-4">
+                                            @if (str_starts_with($mime2, 'image/'))
+                                                <button type="button" @click="zoomSrc = @js($previewUrl2); zoomLabel = 'Halaman 2'" class="block w-full rounded-2xl border border-gray-200 bg-white overflow-hidden">
+                                                    <img src="{{ $previewUrl2 }}" alt="Showcase 2 {{ $module->title }}" class="w-full max-h-[420px] object-contain p-3 mx-auto">
+                                                </button>
+                                            @elseif ($mime2 === 'application/pdf')
+                                                <iframe src="{{ $previewUrl2 }}#toolbar=0&navpanes=0" title="Showcase 2 {{ $module->title }}" class="w-full h-[460px] border-0 rounded-2xl bg-white"></iframe>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
                             @else
                                 <div class="p-8 sm:p-12 text-center max-w-md mx-auto">
                                     <div class="w-16 h-16 mx-auto rounded-2xl bg-white border border-warmcard-border text-periwinkle-dark flex items-center justify-center shadow-sm">
@@ -105,7 +158,7 @@
                                         Area Showcase 1 sampai 2 Halaman
                                     </h2>
                                     <p class="mt-2 text-sm text-ink-muted leading-relaxed">
-                                        Berkas pratinjau untuk modul ini belum diunggah oleh Admin. Setelah Admin mengunggah PDF 1 sampai 2 halaman atau cuplikan media, pratinjau interaktif akan langsung tampil di sini.
+                                        Berkas pratinjau untuk bahan ajar ini belum diunggah oleh Admin. Setelah Admin mengunggah gambar 1 sampai 2 halaman atau cuplikan media, pratinjau akan langsung tampil di sini.
                                     </p>
 
                                     @if (auth()->user()?->isAdmin())
@@ -116,6 +169,22 @@
                                     @endif
                                 </div>
                             @endif
+
+                            {{-- Lightbox Zoom Modal for Showcase Images --}}
+                            <div
+                                x-show="zoomSrc"
+                                x-cloak
+                                @click="zoomSrc = null"
+                                class="fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm p-4 sm:p-8 flex items-center justify-center"
+                            >
+                                <div class="relative max-w-4xl w-full max-h-[90vh] bg-white rounded-3xl p-3 shadow-2xl" @click.stop>
+                                    <div class="flex items-center justify-between px-3 pb-2">
+                                        <span class="text-xs font-bold text-ink" x-text="zoomLabel"></span>
+                                        <button type="button" @click="zoomSrc = null" class="px-3 py-1 rounded-full bg-warmcard text-xs font-bold text-ink hover:bg-gray-200">Tutup</button>
+                                    </div>
+                                    <img :src="zoomSrc" alt="Perbesar showcase" class="w-full max-h-[78vh] object-contain rounded-2xl">
+                                </div>
+                            </div>
                         </div>
                     </div>
 

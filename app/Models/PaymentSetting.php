@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\SecureFileUploadService;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class PaymentSetting extends Model
 {
@@ -32,6 +32,6 @@ class PaymentSetting extends Model
 
     public function hasQrisImage(): bool
     {
-        return filled($this->qris_image_path) && Storage::disk('local')->exists($this->qris_image_path);
+        return SecureFileUploadService::exists($this->qris_image_path);
     }
 }
